@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description"
+        content="AI-powered code review assistant for analyzing code quality, security, and performance">
+    <meta name="keywords" content="AI code review, code analysis, code quality, static analysis, programming assistant">
+    <title>AI Code Review Assistant - Analyze Your Code Quality</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
+    <style>
+        /* Custom styles */
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .code-container {
+            height: 400px;
+            width: 100%;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            position: relative;
+        }
+
+        #codeEditor {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            font-size: 14px;
+        }
+
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .score-badge {
+            font-size: 1rem;
+            min-width: 60px;
+        }
+
+        .suggestion-item {
+            border-left: 3px solid #0d6efd;
+        }
+
+        .bug-item,
+        .security-item,
+        .performance-item {
+            transition: background-color 0.2s;
+        }
+
+        .bug-item:hover,
+        .security-item:hover,
+        .performance-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        #resultContainer {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm" aria-label="Main navigation">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#" aria-label="CodeReview AI Home">
+                <i class="fas fa-code me-2 text-primary" aria-hidden="true"></i>CodeReview AI
+            </a>
+            <div class="d-flex align-items-center">
+                <div class="dropdown me-3">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="historyDropdown"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Review history">
+                        <i class="fas fa-history me-1" aria-hidden="true"></i>History
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="historyDropdown">
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-calendar-day me-2"></i>Today</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-calendar-week me-2"></i>Last Week</a>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-archive me-2"></i>All Reviews</a></li>
+                    </ul>
+                </div>
+                <button class="btn btn-sm btn-outline-primary" aria-label="Sign in">
+                    <i class="fas fa-user me-1" aria-hidden="true"></i>Sign In
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-container flex-grow-1 py-4">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-10 col-xl-9">
+                    <header class="text-center mb-5">
+                        <h1 class="fw-bold mb-3">AI Code Review Assistant</h1>
+                        <p class="text-muted lead">Get instant feedback on your code quality, security, and performance
+                        </p>
+                    </header>
+
+                    <section class="card mb-4 shadow-sm">
+                        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-code me-2 text-primary" aria-hidden="true"></i>
+                                <span class="fw-medium">Code Editor</span>
+                            </div>
+                            <div>
+                                <label for="languageSelect" class="visually-hidden">Select programming language</label>
+                                <select class="form-select form-select-sm me-2 language-selector" id="languageSelect"
+                                    aria-label="Select programming language">
+                                    <option value="java">Java</option>
+                                    <option value="python" selected>Python</option>
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="typescript">TypeScript</option>
+                                    <option value="csharp">C#</option>
+                                    <option value="cpp">C++</option>
+                                    <option value="go">Go</option>
+                                    <option value="ruby">Ruby</option>
+                                    <option value="php">PHP</option>
+                                    <option value="swift">Swift</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="code-container border-top">
+                                <div id="codeEditor"># Type or paste your code here
+                                    # Example Python code:
+                                    def calculate_factorial(n):
+                                    if n == 0:
+                                    return 1
+                                    else:
+                                    return n * calculate_factorial(n-1)</div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                            <div>
+                                <button class="btn btn-sm btn-outline-secondary" id="clearBtn" aria-label="Clear code">
+                                    <i class="fas fa-eraser me-1" aria-hidden="true"></i>Clear
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary ms-2" id="sampleBtn"
+                                    aria-label="Load sample code">
+                                    <i class="fas fa-file-code me-1" aria-hidden="true"></i>Sample Code
+                                </button>
+                            </div>
+                            <button class="btn btn-primary px-4" id="reviewBtn" aria-label="Review code">
+                                <span class="spinner-border spinner-border-sm me-2 d-none" id="spinner" role="status"
+                                    aria-hidden="true"></span>
+                                <i class="fas fa-search me-1" aria-hidden="true"></i>Review Code
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="result-container card shadow-sm" id="resultContainer"
+                        aria-labelledby="resultsHeading">
+                        <div class="card-header bg-light">
+                            <h2 class="mb-0 h5 fw-medium" id="resultsHeading">
+                                <i class="fas fa-clipboard-check me-2 text-primary" aria-hidden="true"></i>Review
+                                Results
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-4 g-3">
+                                <div class="col-md-6">
+                                    <div class="card h-100 border-0 shadow-sm">
+                                        <div class="card-body">
+                                            <h3 class="section-title h6 mb-3">
+                                                <i class="fas fa-star text-warning me-1" aria-hidden="true"></i>Code
+                                                Quality
+                                            </h3>
+                                            <div class="d-flex align-items-center mb-3">
+                                                <div class="score-badge badge bg-success me-3 px-3 py-2"
+                                                    id="qualityScore">0/5</div>
+                                                <div class="flex-grow-1">
+                                                    <div class="progress" role="progressbar" aria-valuenow="0"
+                                                        aria-valuemin="0" aria-valuemax="100">
+                                                        <div class="progress-bar bg-success" id="qualityBar"
+                                                            style="width: 0%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div id="qualityComments" class="text-muted small">
+                                                Submit your code to get quality analysis
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card h-100 border-0 shadow-sm">
+                                        <div class="card-body">
+                                            <h3 class="section-title h6 mb-3">
+                                                <i class="fas fa-chart-pie text-info me-1"
+                                                    aria-hidden="true"></i>Metrics
+                                            </h3>
+                                            <div class="row text-center">
+                                                <div class="col-4">
+                                                    <div class="metric-value text-primary" id="locMetric">0</div>
+                                                    <div class="metric-label small text-muted">Lines</div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="metric-value text-primary" id="complexityMetric">0</div>
+                                                    <div class="metric-label small text-muted">Complexity</div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="metric-value text-primary" id="issuesMetric">0</div>
+                                                    <div class="metric-label small text-muted">Issues</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <ul class="nav nav-tabs mb-3" id="resultsTab" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="bugs-tab" data-bs-toggle="tab"
+                                        data-bs-target="#bugs" type="button" role="tab" aria-controls="bugs"
+                                        aria-selected="true">
+                                        <i class="fas fa-bug me-1" aria-hidden="true"></i>Bugs
+                                        <span class="badge bg-danger ms-1">0</span>
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="security-tab" data-bs-toggle="tab"
+                                        data-bs-target="#security" type="button" role="tab" aria-controls="security"
+                                        aria-selected="false">
+                                        <i class="fas fa-shield-alt me-1" aria-hidden="true"></i>Security
+                                        <span class="badge bg-warning ms-1">0</span>
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="performance-tab" data-bs-toggle="tab"
+                                        data-bs-target="#performance" type="button" role="tab"
+                                        aria-controls="performance" aria-selected="false">
+                                        <i class="fas fa-tachometer-alt me-1" aria-hidden="true"></i>Performance
+                                        <span class="badge bg-info ms-1">0</span>
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="suggestions-tab" data-bs-toggle="tab"
+                                        data-bs-target="#suggestions" type="button" role="tab"
+                                        aria-controls="suggestions" aria-selected="false">
+                                        <i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Suggestions
+                                        <span class="badge bg-success ms-1">0</span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <div class="tab-content p-3 border-top-0 border" id="resultsTabContent">
+                                <div class="tab-pane fade show active" id="bugs" role="tabpanel"
+                                    aria-labelledby="bugs-tab">
+                                    <ul class="list-group list-group-flush" id="bugsList">
+                                        <li class="list-group-item text-muted text-center py-4">
+                                            No bugs found. Submit your code for analysis.
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="tab-pane fade" id="security" role="tabpanel" aria-labelledby="security-tab">
+                                    <ul class="list-group list-group-flush" id="securityList">
+                                        <li class="list-group-item text-muted text-center py-4">
+                                            No security issues found. Submit your code for analysis.
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="tab-pane fade" id="performance" role="tabpanel"
+                                    aria-labelledby="performance-tab">
+                                    <ul class="list-group list-group-flush" id="performanceList">
+                                        <li class="list-group-item text-muted text-center py-4">
+                                            No performance issues found. Submit your code for analysis.
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="tab-pane fade" id="suggestions" role="tabpanel"
+                                    aria-labelledby="suggestions-tab">
+                                    <div id="detailedSuggestions" class="text-center py-4 text-muted">
+                                        Submit your code to get improvement suggestions.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-light py-4 mt-auto border-top">
+        <div class="container text-center">
+            <p class="text-muted mb-1">AI Code Review Assistant &copy; <span id="currentYear">2023</span> | Powered by
+                Advanced Static Analysis</p>
+            <p class="text-muted small mb-0">Version 1.0.0 | <a href="#" class="text-muted">Privacy Policy</a> | <a
+                    href="#" class="text-muted">Terms of Service</a></p>
+        </div>
+    </footer>
+
+    <!-- Error Toast -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="errorToast" class="toast align-items-center text-white bg-danger border-0" role="alert"
+            aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span id="toastMessage">Error message here</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.15.2/ace.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.15.2/ext-language_tools.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="AI-powered code review assistant for analyzing code quality, security, and performance">
+    <meta name="keywords" content="AI code review, code analysis, code quality, static analysis, programming assistant">
+    <title>AI Code Review Assistant - Analyze Your Code Quality</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
+    <style>
+        /* Custom styles */
+        body {
+            background-color: #f8f9fa;
+        }
+        .code-container {
+            height: 400px;
+            width: 100%;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            position: relative;
+        }
+        #codeEditor {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            font-size: 14px;
+        }
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+        .metric-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .score-badge {
+            font-size: 1rem;
+            min-width: 60px;
+        }
+        .suggestion-item {
+            border-left: 3px solid #0d6efd;
+        }
+        .bug-item, .security-item, .performance-item {
+            transition: background-color 0.2s;
+        }
+        .bug-item:hover, .security-item:hover, .performance-item:hover {
+            background-color: #f8f9fa;
+        }
+        #resultContainer {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+    <!-- Navigation and header remain exactly the same -->
+    <!-- ... (previous HTML code remains unchanged until the script section) ... -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.15.2/ace.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.15.2/ext-language_tools.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>
+        // Initialize code editor (unchanged)
+        const editor = ace.edit("codeEditor", {
+            theme: "ace/theme/github",
+            mode: "ace/mode/python",
+            fontSize: 14,
+            enableBasicAutocompletion: true,
+            enableLiveAutocompletion: true,
+            showLineNumbers: true,
+            showGutter: true,
+            highlightActiveLine: true,
+            useSoftTabs: true,
+            tabSize: 4
+        });
+
+        // Make editor resize with container (unchanged)
+        editor.setOptions({
+            maxLines: Infinity,
+            autoScrollEditorIntoView: true
+        });
+
+        // Language selector functionality (unchanged)
+        document.getElementById('languageSelect').addEventListener('change', function () {
+            const modeMap = {
+                'java': 'java',
+                'python': 'python',
+                'javascript': 'javascript',
+                'typescript': 'typescript',
+                'csharp': 'csharp',
+                'cpp': 'cpp',
+                'go': 'golang',
+                'ruby': 'ruby',
+                'php': 'php',
+                'swift': 'swift'
+            };
+            editor.session.setMode("ace/mode/" + modeMap[this.value]);
+        });
+
+        // Clear button functionality (unchanged)
+        document.getElementById('clearBtn').addEventListener('click', function () {
+            editor.setValue("");
+            editor.focus();
+        });
+
+        // Sample code button functionality (unchanged)
+        document.getElementById('sampleBtn').addEventListener('click', function () {
+            const samples = {
+                'python': `def calculate_factorial(n):
+    if n == 0:
+        return 1
+    else:
+        return n * calculate_factorial(n-1)`,
+
+                'java': `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello World!");
+    }
+}`,
+
+                'javascript': `function greet(name) {
+    return \`Hello, \${name}!\`;
+}`,
+
+                'csharp': `using System;
+
+class Program {
+    static void Main() {
+        Console.WriteLine("Hello World!");
+    }
+}`,
+
+                'cpp': `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Hello World!";
+    return 0;
+}`
+            };
+            const lang = document.getElementById('languageSelect').value;
+            editor.setValue(samples[lang] || samples['python']);
+            editor.focus();
+        });
+
+        // Show error toast (unchanged)
+        function showError(message) {
+            const toastEl = document.getElementById('errorToast');
+            const toastMessage = document.getElementById('toastMessage');
+            toastMessage.textContent = message;
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        // Update review results in UI (unchanged)
+        function updateReviewResults(data) {
+            // Update metrics
+            document.getElementById('qualityScore').textContent = `${data.quality_score}/5`;
+            document.getElementById('qualityBar').style.width = `${data.quality_score * 20}%`;
+            document.getElementById('qualityComments').textContent = data.quality_comments;
+            document.getElementById('locMetric').textContent = data.metrics.loc;
+            document.getElementById('complexityMetric').textContent = data.metrics.complexity;
+            document.getElementById('issuesMetric').textContent = data.metrics.issues;
+
+            // Update bugs list
+            const bugsList = document.getElementById('bugsList');
+            bugsList.innerHTML = data.bugs.length ?
+                data.bugs.map(bug => `
+                <li class="list-group-item bug-item d-flex align-items-start">
+                    <i class="fas fa-exclamation-circle text-danger mt-1 me-2" aria-hidden="true"></i>
+                    <div>
+                        <strong>${bug.title}</strong> ${bug.location ? 'on ' + bug.location : ''}
+                        <div class="text-muted small mt-1">${bug.description}</div>
+                    </div>
+                </li>
+            `).join('') :
+                '<li class="list-group-item text-muted text-center py-4">No bugs found</li>';
+
+            // Update security issues
+            const securityList = document.getElementById('securityList');
+            securityList.innerHTML = data.security_issues.length ?
+                data.security_issues.map(issue => `
+                <li class="list-group-item security-item d-flex align-items-start">
+                    <i class="fas fa-shield-alt text-warning mt-1 me-2" aria-hidden="true"></i>
+                    <div>
+                        <strong>${issue.title}</strong>
+                        <div class="text-muted small mt-1">${issue.description}</div>
+                    </div>
+                </li>
+            `).join('') :
+                '<li class="list-group-item text-muted text-center py-4">No security issues found</li>';
+
+            // Update performance suggestions
+            const performanceList = document.getElementById('performanceList');
+            performanceList.innerHTML = data.performance_issues.length ?
+                data.performance_issues.map(issue => `
+                <li class="list-group-item performance-item d-flex align-items-start">
+                    <i class="fas fa-tachometer-alt text-info mt-1 me-2" aria-hidden="true"></i>
+                    <div>
+                        <strong>${issue.title}</strong>
+                        <div class="text-muted small mt-1">${issue.description}</div>
+                    </div>
+                </li>
+            `).join('') :
+                '<li class="list-group-item text-muted text-center py-4">No performance issues found</li>';
+
+            // Update general suggestions
+            const suggestionsDiv = document.getElementById('detailedSuggestions');
+            if (data.suggestions.code_style.length || data.suggestions.refactoring.length) {
+                suggestionsDiv.innerHTML = `
+                ${data.suggestions.code_style.length ? `
+                <article class="suggestion-item p-3 mb-3 bg-light rounded">
+                    <h4 class="h6 d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success me-2" aria-hidden="true"></i>
+                        Code Style
+                    </h4>
+                    <ul class="mb-0 ps-4">
+                        ${data.suggestions.code_style.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                </article>` : ''}
+                ${data.suggestions.refactoring.length ? `
+                <article class="suggestion-item p-3 bg-light rounded">
+                    <h4 class="h6 d-flex align-items-center">
+                        <i class="fas fa-magic text-primary me-2" aria-hidden="true"></i>
+                        Refactoring Opportunities
+                    </h4>
+                    <ul class="mb-0 ps-4">
+                        ${data.suggestions.refactoring.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                </article>` : ''}
+            `;
+            } else {
+                suggestionsDiv.innerHTML = '<div class="text-center py-4 text-muted">No suggestions available</div>';
+            }
+
+            // Update tab badges
+            document.querySelector('#bugs-tab .badge').textContent = data.bugs.length;
+            document.querySelector('#security-tab .badge').textContent = data.security_issues.length;
+            document.querySelector('#performance-tab .badge').textContent = data.performance_issues.length;
+            document.querySelector('#suggestions-tab .badge').textContent =
+                data.suggestions.code_style.length + data.suggestions.refactoring.length;
+        }
+
+        // NEW: Real API call to Flask backend
+        async function analyzeCodeWithAI(code, language) {
+            try {
+                const response = await fetch('http://localhost:5000/api/review', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        code: code,
+                        language: language
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('API call failed:', error);
+                throw error;
+            }
+        }
+
+        // Review button functionality (updated with error handling)
+        document.getElementById('reviewBtn').addEventListener('click', async function () {
+            const spinner = document.getElementById('spinner');
+            const reviewBtn = document.getElementById('reviewBtn');
+            const code = editor.getValue();
+            const language = document.getElementById('languageSelect').value;
+
+            if (!code.trim()) {
+                showError('Please enter some code to review');
+                return;
+            }
+
+            // Show loading state
+            spinner.classList.remove('d-none');
+            reviewBtn.disabled = true;
+
+            try {
+                const aiReviewResult = await analyzeCodeWithAI(code, language);
+                updateReviewResults(aiReviewResult);
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to get review. Please try again later.');
+            } finally {
+                spinner.classList.add('d-none');
+                reviewBtn.disabled = false;
+                document.getElementById('resultContainer').style.display = 'block';
+                document.getElementById('resultContainer').scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        // Update copyright year
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>
+
+</body>
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-----------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Initialize ACE Editor
+const editor = ace.edit("codeEditor");
+editor.setTheme("ace/theme/github");
+editor.session.setMode("ace/mode/java");
+editor.setOptions({
+    fontSize: "14px",
+    showPrintMargin: false,
+    wrap: true,
+    enableBasicAutocompletion: true,
+    enableLiveAutocompletion: true
+});
+
+// Change syntax highlighting based on language selection
+document.getElementById("languageSelect").addEventListener("change", function () {
+    const language = this.value;
+    let mode;
+
+    switch (language) {
+        case "java": mode = "ace/mode/java"; break;
+        case "python": mode = "ace/mode/python"; break;
+        case "javascript": mode = "ace/mode/javascript"; break;
+        case "typescript": mode = "ace/mode/typescript"; break;
+        case "csharp": mode = "ace/mode/csharp"; break;
+        case "cpp": mode = "ace/mode/c_cpp"; break;
+        case "go": mode = "ace/mode/golang"; break;
+        case "ruby": mode = "ace/mode/ruby"; break;
+        case "php": mode = "ace/mode/php"; break;
+        case "swift": mode = "ace/mode/swift"; break;
+        default: mode = "ace/mode/text";
+    }
+
+    editor.session.setMode(mode);
+});
+
+// Clear button functionality
+document.getElementById("clearBtn").addEventListener("click", function () {
+    editor.setValue("");
+    editor.focus();
+});
+
+// Sample code button functionality
+document.getElementById("sampleBtn").addEventListener("click", function () {
+    const language = document.getElementById("languageSelect").value;
+    let sampleCode = "";
+
+    switch (language) {
+        case "java":
+            sampleCode = `public class Main {
+    public static void main(String[] args) {
+        // Potential null pointer here
+        String input = args.length > 0 ? args[0] : null;
+
+        System.out.println("Processing: " + input.toUpperCase());
+
+        // Resource that should be closed
+        try {
+            FileInputStream fis = new FileInputStream("file.txt");
+            int data = fis.read();
+            while(data != -1) {
+                System.out.print((char) data);
+                data = fis.read();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}`;
+            break;
+        case "python":
+            sampleCode = `def greet(name):
+    # Hardcoded credentials (security issue)
+    db_password = "admin123"
+    
+    # Inefficient string concatenation
+    message = ""
+    for i in range(10):
+        message += f"Hello {name}! "
+    
+    print(message)
+
+if __name__ == "__main__":
+    # Potential None value
+    user_input = input("Enter your name: ")
+    greet(user_input)`;
+            break;
+        case "javascript":
+            sampleCode = `function processData(data) {
+    // Potential undefined access
+    console.log(data.user.name);
+    
+    // Inefficient DOM manipulation
+    for(let i = 0; i < 100; i++) {
+        document.getElementById('list').innerHTML += '<li>Item ' + i + '</li>';
+    }
+    
+    // Hardcoded API key
+    const apiKey = "sk_test_1234567890";
+    fetch('https://api.example.com?key=' + apiKey)
+        .then(response => response.json())
+        .then(console.log);
+}
+
+processData();`;
+            break;
+        default:
+            sampleCode = `// Sample ${language} code with common issues
+// Replace with your actual code for review
+
+function example() {
+    // Potential issues will appear here
+}`;
+    }
+
+    editor.setValue(sampleCode);
+    editor.focus();
+});
+
+// Review button functionality
+document.getElementById("reviewBtn").addEventListener("click", async function () {
+    const code = editor.getValue();
+    const language = document.getElementById("languageSelect").value;
+
+    if (!code.trim()) {
+        alert("Please enter some code to review");
+        return;
+    }
+
+    // Show loading spinner
+    const spinner = document.getElementById("spinner");
+    spinner.classList.remove("d-none");
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Analyzing...';
+
+    try {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        const result = generateMockResults(code, language);
+        displayResults(result);
+
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Error occurred during code review. Please try again.");
+    } finally {
+        spinner.classList.add("d-none");
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-search me-1"></i>Review Code';
+    }
+});
+
+function generateMockResults(code, language) {
+    const hasNullCheck = code.includes("null") || code.includes("None") || code.includes("undefined");
+    const hasResource = code.includes("FileInputStream") || code.includes("open(") || code.includes("require(");
+    const hasCredentials = code.includes("password") || code.includes("apiKey") || code.includes("secret");
+    const hasStringConcat = code.includes("+=") || code.includes("concat(");
+    const lines = code.split('\n').length;
+
+    const qualityScore = Math.min(5, Math.max(3, 5 - Math.floor(Math.random() * 3)));
+
+    return {
+        code_quality: {
+            score: qualityScore,
+            comments: getQualityComment(qualityScore)
+        },
+        potential_bugs: [
+            ...(hasNullCheck ? ["Potential null reference on line " + (Math.floor(lines / 2) + 1)] : []),
+            ...(hasResource ? ["Unclosed resource detected"] : [])
+        ],
+        security_concerns: [
+            ...(hasCredentials ? ["Hardcoded credentials found"] : [])
+        ],
+        performance_improvements: [
+            ...(hasStringConcat ? ["Inefficient string concatenation in loop"] : [])
+        ],
+        style_suggestions: [
+            "Use consistent indentation",
+            "Add more comments for complex logic",
+            "Consider breaking down large functions"
+        ],
+        metrics: {
+            lines_of_code: lines,
+            complexity: Math.floor(lines / 10) + 1,
+            issues: (hasNullCheck ? 1 : 0) + (hasResource ? 1 : 0) + (hasCredentials ? 1 : 0)
+        }
+    };
+}
+
+function getQualityComment(score) {
+    const comments = [
+        "Needs significant improvement in structure and style",
+        "Some good practices but many areas need work",
+        "Average quality with room for improvement",
+        "Well-structured code with minor issues",
+        "Excellent code following best practices"
+    ];
+    return comments[score - 1];
+}
+
+function displayResults(data) {
+    const resultContainer = document.getElementById("resultContainer");
+    const qualityScore = document.getElementById("qualityScore");
+    const qualityBar = document.getElementById("qualityBar");
+    const qualityComments = document.getElementById("qualityComments");
+    const bugsList = document.getElementById("bugsList");
+    const securityList = document.getElementById("securityList");
+    const performanceList = document.getElementById("performanceList");
+    const detailedSuggestions = document.getElementById("detailedSuggestions");
+    const locMetric = document.getElementById("locMetric");
+    const complexityMetric = document.getElementById("complexityMetric");
+    const issuesMetric = document.getElementById("issuesMetric");
+
+    const score = data.code_quality.score;
+    qualityScore.textContent = `${score}/5`;
+    qualityBar.style.width = `${score * 20}%`;
+    qualityBar.className = `progress-bar ${getScoreClass(score)}`;
+    qualityComments.textContent = data.code_quality.comments;
+
+    locMetric.textContent = data.metrics.lines_of_code;
+    complexityMetric.textContent = data.metrics.complexity;
+    issuesMetric.textContent = data.metrics.issues;
+
+    // Bugs
+    bugsList.innerHTML = "";
+    data.potential_bugs.forEach(bug => {
+        const item = document.createElement("li");
+        item.className = "list-group-item bug-item";
+        item.innerHTML = `<i class="fas fa-exclamation-circle text-danger"></i> ${bug}`;
+        bugsList.appendChild(item);
+    });
+
+    // Security
+    securityList.innerHTML = "";
+    data.security_concerns.forEach(concern => {
+        const item = document.createElement("li");
+        item.className = "list-group-item security-item";
+        item.innerHTML = `<i class="fas fa-shield-alt text-warning"></i> ${concern}`;
+        securityList.appendChild(item);
+    });
+
+    // Performance
+    performanceList.innerHTML = "";
+    data.performance_improvements.forEach(improvement => {
+        const item = document.createElement("li");
+        item.className = "list-group-item performance-item";
+        item.innerHTML = `<i class="fas fa-tachometer-alt text-info"></i> ${improvement}`;
+        performanceList.appendChild(item);
+    });
+
+    // Suggestions
+    detailedSuggestions.innerHTML = `
+        <div class="suggestion-item p-3 mb-3 bg-light rounded">
+            <h6><i class="fas fa-check-circle text-success me-2"></i>Code Style</h6>
+            <ul class="mb-0">
+                ${data.style_suggestions.map(s => `<li>${s}</li>`).join("")}
+            </ul>
+        </div>
+        <div class="suggestion-item p-3 bg-light rounded">
+            <h6><i class="fas fa-magic text-primary me-2"></i>Refactoring Opportunities</h6>
+            <ul class="mb-0">
+                <li>Extract repeated logic into separate methods</li>
+                <li>Consider using design pattern for this use case</li>
+            </ul>
+        </div>
+    `;
+
+    resultContainer.style.display = "block";
+    resultContainer.scrollIntoView({ behavior: "smooth" });
+}
+
+function getScoreClass(score) {
+    if (score >= 4) return "bg-success";
+    if (score >= 3) return "bg-primary";
+    if (score >= 2) return "bg-warning";
+    return "bg-danger";
+}
+
+// Initialize with sample code on page load
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById("sampleBtn").click();
+});
